@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Silent SSO</title>
+</head>
+<body>
+  <!--
+    Ce fichier est requis par Keycloak pour le flux "check-sso" silencieux.
+    Il doit être servi sur la même origine que l'application Angular.
+    Chemin : /assets/silent-check-sso.html
+  -->
+  <script>
+    parent.postMessage(location.href, location.origin);
+  </script>
+</body>
+</html>

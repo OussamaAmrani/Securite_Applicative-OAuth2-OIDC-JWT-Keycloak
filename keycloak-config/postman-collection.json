@@ -1,0 +1,171 @@
+{
+  "info": {
+    "name": "AP4 - Keycloak OAuth2 Tests",
+    "description": "Collection de tests Postman pour l'activité pratique N°4 - Keycloak OAuth2/OIDC/JWT",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "keycloak_url", "value": "http://localhost:8080" },
+    { "key": "realm", "value": "ebank-realm" },
+    { "key": "client_id", "value": "ebank-client" },
+    { "key": "client_secret", "value": "CHANGE_ME_WITH_YOUR_SECRET" },
+    { "key": "username", "value": "user1" },
+    { "key": "password", "value": "1234" },
+    { "key": "access_token", "value": "" },
+    { "key": "refresh_token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1 - Auth par Password (Resource Owner Password)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "var jsonData = pm.response.json();",
+              "pm.collectionVariables.set('access_token', jsonData.access_token);",
+              "pm.collectionVariables.set('refresh_token', jsonData.refresh_token);",
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Has access_token', () => pm.expect(jsonData.access_token).to.not.be.undefined);",
+              "pm.test('Has refresh_token', () => pm.expect(jsonData.refresh_token).to.not.be.undefined);",
+              "pm.test('Token type is Bearer', () => pm.expect(jsonData.token_type).to.eql('Bearer'));",
+              "console.log('Access Token:', jsonData.access_token);",
+              "console.log('Refresh Token:', jsonData.refresh_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "grant_type", "value": "password" },
+            { "key": "client_id", "value": "{{client_id}}" },
+            { "key": "client_secret", "value": "{{client_secret}}" },
+            { "key": "username", "value": "{{username}}" },
+            { "key": "password", "value": "{{password}}" },
+            { "key": "scope", "value": "openid" }
+          ]
+        },
+        "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token"
+      }
+    },
+    {
+      "name": "2 - Refresh Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "var jsonData = pm.response.json();",
+              "pm.collectionVariables.set('access_token', jsonData.access_token);",
+              "pm.collectionVariables.set('refresh_token', jsonData.refresh_token);",
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('New access_token issued', () => pm.expect(jsonData.access_token).to.not.be.undefined);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "grant_type", "value": "refresh_token" },
+            { "key": "client_id", "value": "{{client_id}}" },
+            { "key": "client_secret", "value": "{{client_secret}}" },
+            { "key": "refresh_token", "value": "{{refresh_token}}" }
+          ]
+        },
+        "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token"
+      }
+    },
+    {
+      "name": "3 - Client Credentials (Machine to Machine)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "var jsonData = pm.response.json();",
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Has access_token', () => pm.expect(jsonData.access_token).to.not.be.undefined);",
+              "pm.test('No refresh_token (M2M)', () => pm.expect(jsonData.refresh_token).to.be.undefined);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "grant_type", "value": "client_credentials" },
+            { "key": "client_id", "value": "{{client_id}}" },
+            { "key": "client_secret", "value": "{{client_secret}}" },
+            { "key": "scope", "value": "openid" }
+          ]
+        },
+        "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token"
+      }
+    },
+    {
+      "name": "4 - UserInfo (OIDC)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{access_token}}" }
+        ],
+        "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/userinfo"
+      }
+    },
+    {
+      "name": "5 - JWKS (Clés publiques JWT)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/certs"
+      }
+    },
+    {
+      "name": "6 - OpenID Configuration Discovery",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{keycloak_url}}/realms/{{realm}}/.well-known/openid-configuration"
+      }
+    },
+    {
+      "name": "7 - API Test : GET /api/accounts (USER role)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{access_token}}" }
+        ],
+        "url": "http://localhost:8085/api/accounts"
+      }
+    },
+    {
+      "name": "8 - API Test : GET /api/admin/accounts (ADMIN role)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{access_token}}" }
+        ],
+        "url": "http://localhost:8085/api/admin/accounts"
+      }
+    },
+    {
+      "name": "9 - API Test : GET /api/public/info (No auth)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8085/api/public/info"
+      }
+    }
+  ]
+}
